@@ -1,0 +1,15 @@
+# Test edilen sürümler (2026-12). torch Colab'da hazır gelir; yerelde
+# GPU için https://pytorch.org adresindeki komutla kurun.
+torch>=2.4
+transformers==5.27.0
+datasets==5.2.0
+sacrebleu==2.6.0
+accelerate==1.16.0
+sentencepiece==0.2.3
+sacremoses==0.2.0
+textstat==0.7.13
+bert-score==0.3.13
+gradio==6.33.0
+pandas>=2.0
+pyarrow>=15
+matplotlib>=3.8

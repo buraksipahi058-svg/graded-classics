@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Veri: indirilen ham dosyalar ve işlenmiş setler repoya girmez (lisans + boyut).
+# Yeniden üretmek için: python -m src.prepare_data
+data/raw/
+data/processed/
+
+# Eğitim çıktıları (checkpoint'ler büyük). Grafik ve metrikler results/ altında tutulur.
+runs/
+wandb/
+
+# Gradio / Jupyter
+.gradio/
+.ipynb_checkpoints/
+flagged/
