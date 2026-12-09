@@ -101,7 +101,12 @@ def main() -> None:
     collator = DataCollatorForSeq2Seq(tokenizer, model=model, label_pad_token_id=-100)
 
     cuda = torch.cuda.is_available()
-    bf16 = cuda and torch.cuda.is_bf16_supported()
+    # bf16 yalnızca Ampere+ (A100, L4, RTX 30xx/40xx; compute capability >= 8) donanımında hızlı.
+    # torch.cuda.is_bf16_supported() T4'te de True dönebiliyor (emülasyon) ve eğitimi ~5 kat yavaşlatıyor.
+    bf16 = cuda and torch.cuda.get_device_capability()[0] >= 8
+    if cuda:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        print(f"GPU: {torch.cuda.get_device_name(0)} | hassasiyet: {'bf16' if bf16 else 'fp16'}")
     training_args = Seq2SeqTrainingArguments(
         output_dir=str(out),
         num_train_epochs=args.epochs,
