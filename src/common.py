@@ -77,6 +77,13 @@ def split_sentences(paragraph: str) -> list[str]:
 _detok = None
 
 
+def clean_output(text: str) -> str:
+    """Model çıktısındaki WikiAuto <SEP> ayıracını kaldırır ve boşlukları düzeltir."""
+    text = re.sub(r"\s*<SEP>\s*", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+    return " ".join(text.split())
+
+
 def detokenize(text: str) -> str:
     """WikiAuto metinleri 'word , word ( x )' biçiminde tokenize gelir; düz metne çevirir."""
     global _detok
@@ -84,6 +91,7 @@ def detokenize(text: str) -> str:
         from sacremoses import MosesDetokenizer
 
         _detok = MosesDetokenizer(lang="en")
+    text = text.replace("<SEP>", " ")  # WikiAuto: hedefte bölünen cümlelerin ayıracı
     text = text.replace("``", '"').replace("''", '"').replace("-LRB-", "(").replace("-RRB-", ")")
     return _detok.detokenize(text.split())
 

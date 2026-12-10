@@ -15,7 +15,7 @@ from pathlib import Path
 import torch
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-from src.common import GRADE_BUCKETS, add_control, get_device, split_sentences
+from src.common import clean_output, GRADE_BUCKETS, add_control, get_device, split_sentences
 
 
 class Simplifier:
@@ -48,7 +48,7 @@ class Simplifier:
                 chunk, return_tensors="pt", padding=True, truncation=True, max_length=self.max_source_len
             ).to(self.device)
             gen = self.model.generate(**enc, num_beams=num_beams, max_new_tokens=max_new_tokens, early_stopping=True)
-            outputs += [t.strip() for t in self.tokenizer.batch_decode(gen, skip_special_tokens=True)]
+            outputs += [clean_output(t) for t in self.tokenizer.batch_decode(gen, skip_special_tokens=True)]
         return outputs
 
     def simplify_paragraph(self, text: str, grade: int | None = 4, max_words: int = 40, **kw) -> str:

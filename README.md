@@ -129,6 +129,7 @@ Aynı 359 ASSET cümlesi her seviye token'ıyla ayrı ayrı üretildi:
 - **Varsayılan davranış muhafazakâr:** Oracle seviyesinde model ASSET cümlelerinin %39'unu hiç değiştirmiyor. Bu, WikiAuto'nun çok az değişiklik içeren çiftlerinden geliyor. Daha düşük bir seviye istemek bu eğilimi kırıyor ve SARI'yi belirgin şekilde artırıyor (`<grade_4>`: 41.23).
   - **Dikkat:** Sabit token test seti üzerinde seçildi; bu yüzden 41.23 iyimser bir tahmin. Adil karşılaştırma için token ASSET doğrulama setinde seçilmeli.
 - **Kontrolsüz modele kıyasla:** Kontrol token'ı ASSET ve OneStop'ta küçük bir SARI artışı sağlıyor, TurkCorpus'ta sağlamıyor. TurkCorpus referansları çoğunlukla parafraz içerdiği için seviye düşürmeyi daha az ödüllendiriyor. Asıl kazanç ortalama SARI değil, seviyenin kullanıcı tarafından seçilebilmesi.
+- **`<SEP>` artığı:** WikiAuto'da bölünen hedef cümleler `<SEP>` ile ayrılıyordu ve model bunu öğrendi (ASSET tahminlerinin 46/359'unda var). Yukarıdaki metrikler bu artıkla hesaplandı. `simplify.py` artık çıktıdan temizliyor, `prepare_data.py` de sonraki eğitimler için veriden siliyor.
 - **Seviye çeviride korunuyor:** İngilizcede istenen seviye sırası Türkçede de korunuyor. Orijinal metinlerin Ateşman skoru 50.9 ("orta"); `<grade_2>` çevirisinde 80.8 ("kolay").
 
 ## Repo yapısı
