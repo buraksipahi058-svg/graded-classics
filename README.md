@@ -88,17 +88,48 @@ Hızlı deneme için: `python -m src.train --max_train_samples 2000 --epochs 1 -
 
 ## Sonuçlar
 
-_Eğitimden sonra doldurulacak (`results/metrics.csv`)._
+Eğitim: Colab, Tesla T4, fp16. İki model de doğrulama loss'u iyileşmeyi bırakınca erken durdu (11.000 / 14.064 adım, model başına ~45 dk). En iyi doğrulama loss'u: kontrollü 2.403, kontrolsüz 2.407.
 
-| Sistem | ASSET SARI ↑ | ASSET BERTScore ↑ | ASSET FKGL ↓ | OneStop SARI ↑ |
-|---|---|---|---|---|
-| Kopya baz çizgisi | 20.73 | | | |
-| BART (kontrolsüz) | | | | |
-| BART + seviye token'ı | | | | |
-| *Referans: ACCESS (Martin vd., 2020)* | *40.13* | | | |
-| *Referans: MUSS (Martin vd., 2022)* | *44.15* | | | |
+### Test setleri (`results/metrics.csv`, `results/model_comparison.png`)
+
+Seviye kontrollü modelde her örnek için token, referansların medyan seviyesinden seçildi ("oracle").
+
+| Sistem | ASSET SARI ↑ | ASSET BERTScore ↑ | ASSET FKGL ↓ | TurkCorpus SARI ↑ | OneStop SARI ↑ | ASSET kopya oranı |
+|---|---|---|---|---|---|---|
+| Kopya baz çizgisi | 20.73 | 0.986 | 11.64 | 21.96 | 28.09 | %100 |
+| BART (kontrolsüz) | 33.49 | 0.981 | 10.04 | **33.59** | 35.74 | %45 |
+| BART + seviye token'ı | **34.50** | 0.980 | **9.74** | 32.34 | **36.08** | %39 |
+| BART + `<grade_4>` (sabit) | **41.23** | – | 7.59 | – | – | – |
+| *Referans: ACCESS (Martin vd., 2020)* | *40.13* | | | | | |
+| *Referans: MUSS (Martin vd., 2022)* | *44.15* | | | | | |
 
 _Referans satırları MUSS makalesindeki ASSET tablosundan alınmıştır; raporda kullanmadan önce makaleden doğrulayın._
+
+### Seviye kontrolü (`results/control_curve.png`)
+
+Aynı 359 ASSET cümlesi her seviye token'ıyla ayrı ayrı üretildi:
+
+| İstenen seviye | 2 | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|
+| Çıktı FKGL (ort.) | 6.35 | 7.59 | 8.36 | 9.16 | 10.08 | 10.95 |
+| SARI | 41.36 | 41.23 | 39.57 | 36.84 | 33.09 | 27.95 |
+
+### Çeviriden sonra seviye korunuyor mu? (`results/pipeline_translation_levels.png`)
+
+6 Gutenberg klasiğinden 48 paragraf, hazır EN→TR çeviriyle:
+
+| | Orijinal | `<grade_2>` | `<grade_4>` | `<grade_6>` | `<grade_8>` |
+|---|---|---|---|---|---|
+| EN FKGL (ort.) ↓ | 10.62 | 3.64 | 5.65 | 7.12 | 8.29 |
+| TR Ateşman (ort.) ↑ | 50.9 (orta) | 80.8 (kolay) | 72.5 (kolay) | 64.8 (orta) | 59.6 (orta) |
+
+### Bulgular
+
+- **Kontrol token'ı çalışıyor:** Çıktının seviyesi istenen seviyeyle tutarlı olarak artıyor (2→12 için FKGL 6.4→10.9). Ancak model ölçeği sıkıştırıyor. Düşük seviyelerde hedefin üstünde kalıyor, çünkü eğitim verisinde gerçekten çok sade hedef cümle az (`results/data_grade_distribution.png`).
+- **Varsayılan davranış muhafazakâr:** Oracle seviyesinde model ASSET cümlelerinin %39'unu hiç değiştirmiyor. Bu, WikiAuto'nun çok az değişiklik içeren çiftlerinden geliyor. Daha düşük bir seviye istemek bu eğilimi kırıyor ve SARI'yi belirgin şekilde artırıyor (`<grade_4>`: 41.23).
+  - **Dikkat:** Sabit token test seti üzerinde seçildi; bu yüzden 41.23 iyimser bir tahmin. Adil karşılaştırma için token ASSET doğrulama setinde seçilmeli.
+- **Kontrolsüz modele kıyasla:** Kontrol token'ı ASSET ve OneStop'ta küçük bir SARI artışı sağlıyor, TurkCorpus'ta sağlamıyor. TurkCorpus referansları çoğunlukla parafraz içerdiği için seviye düşürmeyi daha az ödüllendiriyor. Asıl kazanç ortalama SARI değil, seviyenin kullanıcı tarafından seçilebilmesi.
+- **Seviye çeviride korunuyor:** İngilizcede istenen seviye sırası Türkçede de korunuyor. Orijinal metinlerin Ateşman skoru 50.9 ("orta"); `<grade_2>` çevirisinde 80.8 ("kolay").
 
 ## Repo yapısı
 
