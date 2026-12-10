@@ -74,6 +74,7 @@ python -m src.evaluate_model \
     --system bart_control=runs/bart_control/final \
     --system bart_nocontrol=runs/bart_nocontrol/final               # SARI, BERTScore, FKGL
 python -m src.control_curve --model_dir runs/bart_control/final    # istenen ve ulaşılan seviye
+python -m src.select_grade --model_dir runs/bart_control/final     # sabit token: doğrulamada seç, testte ölç
 python -m src.fetch_classics                                        # Gutenberg örnekleri
 python -m src.pipeline_eval --model_dir runs/bart_control/final    # EN→TR seviye korunumu
 
@@ -102,18 +103,30 @@ Eğitim: Colab, Tesla T4, fp16. İki model de doğrulama loss'u iyileşmeyi bır
 
 ### Test setleri (`results/metrics.csv`, `results/model_comparison.png`)
 
-Seviye kontrollü modelde her örnek için token, referansların medyan seviyesinden seçildi ("oracle").
+İki farklı şekilde ölçüldü:
+- **Oracle:** Her test cümlesi için token, referansların medyan seviyesinden seçildi. Gerçek kullanımda referans olmadığı için yalnızca analiz amaçlı.
+- **Sabit (asıl sonuç):** Tüm cümlelere aynı token verildi; uygulamadaki kullanımla aynı. Token ASSET **doğrulama** setinde (2000 cümle) seçildi, test setinde yalnızca bir kez ölçüldü (`src/select_grade.py`).
 
 | Sistem | ASSET SARI ↑ | ASSET BERTScore ↑ | ASSET FKGL ↓ | TurkCorpus SARI ↑ | OneStop SARI ↑ | ASSET kopya oranı |
 |---|---|---|---|---|---|---|
 | Kopya baz çizgisi | 20.73 | 0.986 | 11.64 | 21.96 | 28.09 | %100 |
 | BART (kontrolsüz) | 33.49 | 0.981 | 10.04 | **33.59** | 35.74 | %45 |
-| BART + seviye token'ı | **34.50** | 0.980 | **9.74** | 32.34 | **36.08** | %39 |
-| BART + `<grade_4>` (sabit) | **41.23** | – | 7.59 | – | – | – |
+| BART + seviye token'ı (oracle) | 34.50 | 0.980 | 9.74 | 32.34 | **36.08** | %39 |
+| **BART + `<grade_4>` (sabit, doğrulamada seçildi)** | **41.44** | 0.973 | **7.63** | – | – | %13 |
 | *Referans: ACCESS (Martin vd., 2020)* | *40.13* | | | | | |
 | *Referans: MUSS (Martin vd., 2022)* | *44.15* | | | | | |
 
 _Referans satırları MUSS makalesindeki ASSET tablosundan alınmıştır; raporda kullanmadan önce makaleden doğrulayın._
+
+**Sabit token seçimi** (`results/fixed_grade_selection.csv`, ASSET doğrulama, 2000 cümle):
+
+| Token | 2 | **4** | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|
+| SARI | 41.23 | **41.63** | 40.25 | 37.99 | 35.15 | 30.53 |
+| FKGL | 6.18 | 7.62 | 8.40 | 9.07 | 9.76 | 10.56 |
+| Değiştirilmeden kopyalanan | %5 | %15 | %24 | %34 | %44 | %61 |
+
+En yüksek SARI `<grade_4>` ile alındı; test setinde bu token tek seferde 41.44 verdi (`results/fixed_grade_test.csv`).
 
 ### Seviye kontrolü (`results/control_curve.png`)
 
@@ -136,10 +149,10 @@ Aynı 359 ASSET cümlesi her seviye token'ıyla ayrı ayrı üretildi:
 ### Bulgular
 
 - **Kontrol token'ı çalışıyor:** Çıktının seviyesi istenen seviyeyle tutarlı olarak artıyor (2→12 için FKGL 6.4→10.9). Ancak model ölçeği sıkıştırıyor. Düşük seviyelerde hedefin üstünde kalıyor, çünkü eğitim verisinde gerçekten çok sade hedef cümle az (`results/data_grade_distribution.png`).
-- **Varsayılan davranış muhafazakâr:** Oracle seviyesinde model ASSET cümlelerinin %39'unu hiç değiştirmiyor. Bu, WikiAuto'nun çok az değişiklik içeren çiftlerinden geliyor. Daha düşük bir seviye istemek bu eğilimi kırıyor ve SARI'yi belirgin şekilde artırıyor (`<grade_4>`: 41.23).
-  - **Dikkat:** Sabit token test seti üzerinde seçildi; bu yüzden 41.23 iyimser bir tahmin. Adil karşılaştırma için token ASSET doğrulama setinde seçilmeli.
+- **Varsayılan davranış muhafazakâr:** Oracle seviyesinde model ASSET cümlelerinin %39'unu hiç değiştirmiyor. Bu, WikiAuto'nun çok az değişiklik içeren çiftlerinden geliyor. Daha düşük bir seviye istemek bu eğilimi kırıyor ve SARI'yi belirgin şekilde artırıyor: doğrulamada seçilen `<grade_4>` ile ASSET testinde **41.44**. Bu, aynı protokolle ayarlanan ACCESS'in 40.13'ünün üstünde, MUSS'un 44.15'inin altında.
+  - **Bedeli:** Anlam korunumu biraz düşüyor (BERTScore 0.980 → 0.973) ve metin %25 kısalıyor. `<grade_2>` daha da çok siliyor; insan değerlendirmesi bunu ölçmek için var.
 - **Kontrolsüz modele kıyasla:** Kontrol token'ı ASSET ve OneStop'ta küçük bir SARI artışı sağlıyor, TurkCorpus'ta sağlamıyor. TurkCorpus referansları çoğunlukla parafraz içerdiği için seviye düşürmeyi daha az ödüllendiriyor. Asıl kazanç ortalama SARI değil, seviyenin kullanıcı tarafından seçilebilmesi.
-- **`<SEP>` artığı:** WikiAuto'da bölünen hedef cümleler `<SEP>` ile ayrılıyordu ve model bunu öğrendi (ASSET tahminlerinin 46/359'unda var). Yukarıdaki metrikler bu artıkla hesaplandı. `simplify.py` artık çıktıdan temizliyor, `prepare_data.py` de sonraki eğitimler için veriden siliyor.
+- **`<SEP>` artığı:** WikiAuto'da bölünen hedef cümleler `<SEP>` ile ayrılıyordu ve model bunu öğrendi (ASSET tahminlerinin 46/359'unda var). Oracle satırları bu artıkla hesaplandı; temizlenince ASSET SARI'si en fazla 0.14 değişiyor (34.50 → 34.64), yani sonuçları etkilemiyor. Sabit token satırı temiz çıktıyla ölçüldü. `simplify.py` artık çıktıdan temizliyor, `prepare_data.py` de sonraki eğitimler için veriden siliyor.
 - **Seviye çeviride korunuyor:** İngilizcede istenen seviye sırası Türkçede de korunuyor. Orijinal metinlerin Ateşman skoru 50.9 ("orta"); `<grade_2>` çevirisinde 80.8 ("kolay").
 
 ## Repo yapısı
@@ -152,6 +165,8 @@ src/simplify.py        çıkarım: cümle ve paragraf sadeleştirme
 src/sari.py            EASSE uyumlu corpus SARI
 src/evaluate_model.py  test setlerinde metrikler + karşılaştırma grafiği
 src/control_curve.py   seviye kontrol grafiği
+src/select_grade.py    sabit token'ı doğrulamada seçip testte ölçer
+src/human_eval.py      kör insan değerlendirme formu + özet
 src/translate.py       EN→TR çeviri + Ateşman okunabilirliği
 src/fetch_classics.py  Gutenberg'den örnek paragraflar
 src/pipeline_eval.py   uçtan uca hat + insan değerlendirme tablosu

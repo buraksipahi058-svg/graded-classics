@@ -1,0 +1,3 @@
+split,system,grade,SARI,SARI_add,SARI_keep,SARI_del,FKGL,compression,copy_rate,BERTScore_F1
+test_asset,copy,-,20.734,0.0,62.201,0.0,11.64,1.0,100.0,0.986
+test_asset,bart_control,sabit 4 (doğrulamada seçildi),41.437,5.477,60.21,58.624,7.628,0.753,12.813,0.973
