@@ -17,3 +17,6 @@ wandb/
 .gradio/
 .ipynb_checkpoints/
 flagged/
+
+# Yerel Claude ayarları
+.claude/
