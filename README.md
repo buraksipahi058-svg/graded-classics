@@ -55,9 +55,16 @@ Ham veri ve işlenmiş setler repoya konmaz. Aşağıdaki komut her şeyi yenide
 
 **Colab (önerilen):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/buraksipahi058-svg/graded-classics/blob/main/notebooks/colab_train.ipynb) — [`notebooks/colab_train.ipynb`](notebooks/colab_train.ipynb) dosyasını açın, çalışma zamanını GPU (T4) yapın ve hücreleri sırayla çalıştırın.
 
-**Yerel:**
+**Yerel (Windows, Python 3.14, NVIDIA GPU):**
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\Activate.ps1             # sonraki komutlar bu ortamda çalışır
+```
+GPU yoksa torch satırını atlayın; `requirements.txt` CPU sürümünü kurar. Eğitilmiş model Drive'dan indirilip `runs/bart_control/final` altına açılır.
+
 ```bash
-pip install -r requirements.txt          # GPU için torch'u pytorch.org'daki komutla kurun
 
 python -m src.prepare_data               # veri indir + temizle + seviye etiketle + böl
 python -m src.train --output_dir runs/bart_control                 # ana model
@@ -70,7 +77,7 @@ python -m src.control_curve --model_dir runs/bart_control/final    # istenen ve 
 python -m src.fetch_classics                                        # Gutenberg örnekleri
 python -m src.pipeline_eval --model_dir runs/bart_control/final    # EN→TR seviye korunumu
 
-python app/gradio_app.py --model_dir runs/bart_control/final       # canlı demo
+python -m app.gradio_app --model_dir runs/bart_control/final      # canlı demo → http://localhost:7860
 ```
 
 Hızlı deneme için: `python -m src.train --max_train_samples 2000 --epochs 1 --eval_steps 50`
@@ -84,7 +91,10 @@ Hızlı deneme için: `python -m src.train --max_train_samples 2000 --epochs 1 -
 - **FKGL**: Çıktının sınıf seviyesi.
 - **Seviye kontrolü**: Aynı cümleler her `<grade_N>` ile üretilir; istenen ve ulaşılan FKGL karşılaştırılır (`results/control_curve.png`).
 - **Çeviri analizi**: İngilizcede düşürülen seviyenin Türkçede korunup korunmadığı. EN FKGL ile TR Ateşman (1997) skoru karşılaştırılır (`results/pipeline_translation_levels.png`).
-- **İnsan değerlendirmesi**: `results/pipeline_outputs.csv` içindeki boş sütunlarda sadelik, anlam ve akıcılık 1-5 arası puanlanır.
+- **İnsan değerlendirmesi** (`src/human_eval.py`): 20 Gutenberg paragrafı × 2 seviye (`<grade_2>`, `<grade_6>`) = 40 madde, kör ve karışık sırada.
+  - Form: `results/human_eval_form.csv`. Puanlayıcıya yalnızca bu dosya verilir; `human_eval_key.csv` seviyeleri içerir, gösterilmez.
+  - Ölçütler (1-5): **sadelik** (ilkokul öğrencisi için kolay mı), **anlam** (orijinalin olayı korunmuş mu), **akıcılık** (Türkçe düzgün mü).
+  - En az 2 puanlayıcı önerilir. Özet: `python -m src.human_eval summarize form_kisi1.csv form_kisi2.csv` → seviye başına ortalama, "anlam ≥ 4" oranı, puanlayıcılar arası uyum.
 
 ## Sonuçlar
 
